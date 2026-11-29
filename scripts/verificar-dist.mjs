@@ -55,16 +55,52 @@ for (const p of menu.categorias.flatMap((c) => c.platillos).filter((x) => x.ar))
     if (!existsSync(ruta)) { faltan.push(ruta); continue; }
     if (magia) debe(readFileSync(ruta).subarray(0, magia.length).toString('latin1') === magia, `${ruta} no parece un ${tipo.toUpperCase()} válido`);
     if (tipo === 'glb' && magia) {
-      // GLB en glTF 2.0 núcleo: model-viewer 4.4 no trae activo el decodificador meshopt (pediría un
-      // script externo), Draco y Basis se descargan de gstatic.com y Scene Viewer no garantiza WebP.
+      // El mismo GLB sirve al visor de la página, a WebXR y a Scene Viewer (Android, cerrado). La documentación oficial
+      // de Scene Viewer no se ha podido consultar desde el entorno de trabajo, así que la regla es la más estricta:
+      // glTF 2.0 núcleo SIN extensiones (nada de Draco, meshopt, KHR_mesh_quantization, Basis ni WebP; model-viewer 4.4
+      // además no trae activo meshopt y bajaría Draco/Basis de gstatic.com), atributos de vértice en float (sin UV en
+      // enteros normalizados) y texturas en JPEG baseline o PNG de 8 bits sin paleta: la misma forma que el GLB original.
       const b = readFileSync(ruta);
-      const json = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8'));
-      const NO = ['EXT_meshopt_compression', 'KHR_draco_mesh_compression', 'KHR_texture_basisu', 'EXT_texture_webp', 'EXT_texture_avif'];
-      const malas = (json.extensionsUsed ?? []).filter((e) => NO.includes(e));
-      debe(!malas.length, `${ruta} usa ${malas.join(', ')}: debe ir en glTF 2.0 núcleo (JPEG/PNG, sin compresión de mallas)`);
+      const jl = b.readUInt32LE(12);
+      const json = JSON.parse(b.subarray(20, 20 + jl).toString('utf8'));
+      const ext = [...new Set([...(json.extensionsUsed ?? []), ...(json.extensionsRequired ?? [])])];
+      debe(!ext.length, `${ruta} usa ${ext.join(', ')}: debe ir en glTF 2.0 núcleo sin extensiones (JPEG/PNG, sin compresión de mallas)`);
+      const acc = json.accessors ?? [];
+      for (const m of json.meshes ?? []) for (const pr of m.primitives ?? []) {
+        for (const [sem, i] of Object.entries(pr.attributes ?? {})) {
+          if (/^(JOINTS|WEIGHTS)_/.test(sem)) continue;
+          debe(acc[i]?.componentType === 5126, `${ruta}: ${sem} no va en float (UV o normales en enteros: forma poco habitual que Scene Viewer no documenta)`);
+        }
+        if (pr.indices !== undefined) debe([5121, 5123, 5125].includes(acc[pr.indices]?.componentType), `${ruta}: índices con un tipo no válido`);
+      }
+      const bin = b.subarray(20 + jl + 8);
+      const formato = (im) => {
+        if (im.bufferView === undefined) return `externa (${im.uri})`;
+        const bv = json.bufferViews[im.bufferView], d = bin.subarray(bv.byteOffset ?? 0, (bv.byteOffset ?? 0) + bv.byteLength);
+        if (d[0] === 0xff && d[1] === 0xd8) {   // JPEG: el primer SOF dice si es baseline (C0/C1) o progresivo (C2)
+          for (let i = 2; i + 4 <= d.length && d[i] === 0xff;) { const mk = d[i + 1]; if (mk === 0xc0 || mk === 0xc1) return 'ok'; if (mk >= 0xc2 && mk <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(mk)) return 'JPEG no baseline (progresivo)'; i += 2 + d.readUInt16BE(i + 2); }
+          return 'JPEG sin SOF';
+        }
+        if (d.subarray(1, 4).toString('latin1') === 'PNG') return d[24] === 8 && [0, 2, 4, 6].includes(d[25]) ? 'ok' : `PNG de ${d[24]} bits, tipo ${d[25]}`;
+        return im.mimeType ?? 'desconocido';
+      };
+      for (const [k, im] of (json.images ?? []).entries()) { const f = formato(im); debe(f === 'ok', `${ruta}: textura ${im.name ?? k} en ${f}; debe ser JPEG baseline o PNG de 8 bits sin paleta`); }
+      // Mapa de normales en JPEG: sin submuestreo de color (4:4:4). En una textura de normales R y G guardan la dirección;
+      // con 4:2:0 se guardan a media resolución y se pierde el relieve fino (granos del arroz en los primeros planos).
+      const muestreo = (d) => { for (let i = 2; i + 4 <= d.length && d[i] === 0xff;) { const mk = d[i + 1]; if (mk === 0xc0 || mk === 0xc1) { const nc = d[i + 9], f = []; for (let c = 0; c < nc; c++) f.push(d[i + 11 + 3 * c]); return f; } i += 2 + d.readUInt16BE(i + 2); } return null; };
+      const normales = new Set((json.materials ?? []).map((m) => m.normalTexture?.index).filter((i) => i !== undefined).map((i) => json.textures?.[i]?.source));
+      for (const k of normales) {
+        const im = json.images?.[k]; if (!im || im.bufferView === undefined) continue;
+        const bv = json.bufferViews[im.bufferView], d = bin.subarray(bv.byteOffset ?? 0, (bv.byteOffset ?? 0) + bv.byteLength);
+        if (d[0] !== 0xff || d[1] !== 0xd8) continue;
+        const f = muestreo(d);
+        debe(f && f.every((x) => x === f[0]), `${ruta}: el mapa de normales ${im.name ?? k} es JPEG con submuestreo de color (debe ir en 4:4:4 para no perder relieve)`);
+      }
       // Escena por defecto explícita: sin «scene», glTF permite que un visor (Scene Viewer es cerrado) no dibuje nada.
       debe(Number.isInteger(json.scene) && json.scene >= 0 && json.scene < (json.scenes?.length ?? 0), `${ruta} no declara la escena por defecto («scene»)`);
-      debe(b.length < 15 * 1024 * 1024, `${ruta} pesa ${Math.round(b.length / 1024 / 1024)} MB (máximo 15 MB)`);
+      // Lo descarga el visor de la página al abrirse (datos móviles): máximo 4.2 MB (Tuna Roca Roll: 4.12 MB; el mapa
+      // de normales va tal cual el original, porque recomprimirlo borraba el relieve del arroz en los primeros planos).
+      debe(b.length <= 4_200_000, `${ruta} pesa ${(b.length / 1e6).toFixed(2)} MB (máximo 4.2 MB para el visor en datos móviles)`);
     }
     if (tipo === 'usdz') debe(statSync(ruta).size < 8 * 1024 * 1024, `${ruta} pesa demasiado para AR Quick Look en datos móviles (máximo 8 MB)`);
   }
