@@ -7,7 +7,7 @@ dist/
 .vercel/
 .vercel
 e2e/*.png
-qr/
+/qr/
 .wrangler/
 
 # Copias de trabajo temporales de agentes

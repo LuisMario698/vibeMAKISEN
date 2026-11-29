@@ -104,6 +104,12 @@ for (const p of menu.categorias.flatMap((c) => c.platillos).filter((x) => x.ar))
     }
     if (tipo === 'usdz') debe(statSync(ruta).size < 8 * 1024 * 1024, `${ruta} pesa demasiado para AR Quick Look en datos móviles (máximo 8 MB)`);
   }
+  // QR de computadora → teléfono: los genera src/pages/modelos/qr/[archivo].ts al compilar. Si ese archivo no está
+  // en git (pasó: un «qr/» en .gitignore lo ocultaba), en Cloudflare el visor de computadora muestra un QR roto.
+  for (const idioma of ['es', 'en']) {
+    const qr = `dist/modelos/qr/${p.id}-${idioma}.svg`;
+    debe(existsSync(qr) && readFileSync(qr, 'utf8').includes('<svg'), `falta ${qr} (QR de «Ver en tu mesa» en computadora)`);
+  }
 }
 if (faltan.length) console.warn(`verificar-dist: aviso, faltan modelos 3D (el botón «Ver en tu mesa» mostrará «no disponible»):\n  ${faltan.join('\n  ')}`);
 const cabeceras = readFileSync('dist/_headers', 'utf8');
