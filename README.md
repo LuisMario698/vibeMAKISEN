@@ -19,6 +19,7 @@ npm run check      # tipos y validación de Astro
 npm run build      # sitio estático en dist/ + service worker (scripts/sw.mjs)
 npm run verificar  # revisa dist/ (páginas, noindex, JSON-LD, precache)
 npx astro preview --port 4329 & npm run e2e   # pruebas en navegador a 390, 820 y 1440 px
+BASE=http://127.0.0.1:4329 npm run e2e:ar      # «Ver en tu mesa» (visor 3D / AR)
 ```
 
 | Comando | Para qué |
@@ -57,6 +58,15 @@ Recursos (se generan una vez y se versionan):
 - `node scripts/vectorizar-logo.mjs <img-cartilla>`: logo en SVG transparente (vertical, horizontal e isotipo) e íconos de la app.
 - `npm run assets -- <img-cartilla>`: fotos recortadas de platillos (cutouts) de la cartilla.
 - `node scripts/prepare-fotos-redes.mjs <originales>`: fotos reales de Instagram en resolución original, recortadas y en WebP de 640 y 1080 px.
+
+### Ver en tu mesa (realidad aumentada)
+
+En la ficha de un platillo con modelo 3D (campo `ar` en `menu.json`: `glb`, `usdz`, `poster`, `medidas`, `aproximado`) aparece **Ver en tu mesa**. Abre un visor donde el platillo se gira en 3D y, en el teléfono, **Ponerlo en mi mesa** abre la cámara: el teléfono detecta la mesa y coloca el platillo a su tamaño aproximado (iPhone: AR Quick Look con el `.usdz`; Android: WebXR o Scene Viewer con el `.glb`). En computadora muestra un QR que abre lo mismo en el teléfono (`/?ar=<id>`). La medida es aproximada y el corte de las puntas es ilustrativo (según la carta); las dos cosas se dicen en pantalla.
+
+- Archivos: `public/modelos/<id>.glb`, `<id>.usdz` y `<id>-poster.webp`. `npm run verificar` avisa si faltan y falla si no son GLB/USDZ válidos o si el GLB usa extensiones de compresión (meshopt, Draco, Basis, WebP).
+- Formato: metros, +Y arriba, origen en el centro de la base del plato (apoya en y = 0), +Z hacia el comensal. El GLB va en glTF 2.0 núcleo con texturas JPEG/PNG: model-viewer no trae activo el decodificador meshopt y Scene Viewer no garantiza esas extensiones. El USDZ, con UsdPreviewSurface y sin compresión (lo pide AR Quick Look).
+- `<model-viewer>` (~1 MB con three.js) se descarga solo al tocar el botón; no entra en el precache. Sin conexión o sin archivo, el visor lo dice y ofrece **Reintentar**; la ficha sigue igual.
+- Lógica: `src/lib/ar.ts` (estrategia según el dispositivo, medidas, rutas, enlace del QR). Interfaz: `src/scripts/visor-ar.ts`; el marcado del diálogo se arma con nodos en `src/scripts/visor-ar-plantilla.ts` y llega con ese paquete diferido (no va en el HTML del menú).
 
 ## Diseño
 

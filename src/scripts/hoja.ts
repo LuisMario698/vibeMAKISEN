@@ -7,7 +7,7 @@ import { precio, usd } from '../lib/precios';
 import { escapar } from '../lib/texto';
 import { LIMITES, type ErrorAgregar } from '../lib/pedido';
 import { rodillo } from '../lib/detalle';
-import { $, anunciar, bi, datos, enPantalla, esEscritorio, espera, html, reducir, type PlatilloCliente } from './comun';
+import { $, anunciar, avisar, bi, datos, enPantalla, esEscritorio, espera, html, reducir, type PlatilloCliente } from './comun';
 import { llevarALaBolsa, reservar, type Destino, type Origen } from './bolsa';
 import { anchoVista, cajaDe, chispear, crearMorfo, proporcion, radios, rectImagen, type Ajuste, type Caja, type Forma, type Radios } from './morfo';
 
@@ -51,6 +51,7 @@ export function crearHoja(o: {
   const brillo = $('.hoja-brillo', hoja)!;
   const chispasEl = $('.hoja-chispas', hoja)!;
   const enso = $<SVGSVGElement>('.enso', hoja)!;
+  const btnAR = $<HTMLButtonElement>('#hoja-ar', hoja)!;
   const morfo = crearMorfo();
 
   let actual: PlatilloCliente | null = null;
@@ -174,6 +175,7 @@ export function crearHoja(o: {
       ${sinFoto ? `<p ${d(7)} class="mt-5 text-[13px] text-humo">${bi('Foto del platillo próximamente.', 'Dish photo coming soon.')}</p>` : ''}`;
     const nota = $<HTMLInputElement>('#hoja-nota', cuerpo);
     if (nota) nota.placeholder = html.lang === 'en' ? nota.dataset.phEn! : nota.dataset.phEs!;
+    btnAR.hidden = !p.ar;
     n = 1;
     agregando = false;
     btnAgregar.disabled = false;
@@ -346,6 +348,20 @@ export function crearHoja(o: {
     await espera(260);
     fin();
   }
+
+  /* ── «Ver en tu mesa»: el visor 3D / AR se descarga solo al tocarlo (src/scripts/visor-ar.ts) ── */
+  async function verEnTuMesa() {
+    const p = actual;
+    if (!p?.ar || !hoja.open) return;
+    try {
+      const m = await import('./visor-ar');
+      if (hoja.open && actual === p) await m.abrirVisor(p, btnAR);
+    } catch {
+      // Sin red y sin el visor en caché: la ficha sigue igual.
+      avisar('Sin conexión: el visor 3D necesita internet.', "You're offline: the 3D viewer needs internet.");
+    }
+  }
+  btnAR.addEventListener('click', () => { if (!ocupado) void verEnTuMesa(); });
 
   /* ── Barra: cantidad y agregar ── */
   menos.addEventListener('click', () => { n = Math.max(1, n - 1); pintarBarra(); });
@@ -526,8 +542,15 @@ export function crearHoja(o: {
     });
   });
 
+  /** Enlace profundo ?ar=<id> (el QR de la computadora): abre la ficha y, encima, el visor. */
+  async function abrirAR(id: string) {
+    const b = document.querySelector<HTMLElement>(`[data-abrir="${CSS.escape(id)}"]`);
+    await abrir(id, b && enPantalla(b) ? b : null);
+    if (hoja.open && actual?.id === id) await verEnTuMesa();
+  }
+
   return {
-    abrir, cerrar,
+    abrir, cerrar, abrirAR,
     get abierta() { return hoja.open; },
     idioma() {
       const nota = $<HTMLInputElement>('#hoja-nota', cuerpo);

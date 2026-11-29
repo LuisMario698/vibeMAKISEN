@@ -12,6 +12,7 @@ import { crearIsla } from './isla';
 import { crearLista } from './lista';
 import { cajaDe, proporcion, rectImagen } from './morfo';
 import { esDemo } from '../lib/demo-almacen';
+import { arDeBusqueda, sinParametroAR } from '../lib/ar-enlace';
 import { aislarAlmacen } from './aislar';
 
 /* ── Modo presentación (?demo=1): el estado del pedido vive en memoria mientras dura ── */
@@ -311,6 +312,9 @@ document.addEventListener('click', (ev) => {
 
 /* ── Tras un despliegue nuevo, un archivo viejo puede ya no existir: recargar una vez ── */
 addEventListener('vite:preloadError', (ev) => {
+  // Sin red, recargar no arregla nada (y perdería la ficha abierta): quien pidió el paquete
+  // recibe el error y lo explica (p. ej. «Ver en tu mesa» sin conexión).
+  if (!navigator.onLine) return;
   try {
     if (sessionStorage.getItem('makizen-recargado')) return;
     sessionStorage.setItem('makizen-recargado', '1');
@@ -327,6 +331,19 @@ function cargarGuia() {
   if (!html.classList.contains('intro')) { libre(); return; }
   const mo = new MutationObserver(() => { if (!html.classList.contains('intro')) { mo.disconnect(); libre(); } });
   mo.observe(html, { attributes: true, attributeFilter: ['class'] });
+}
+
+/* ── «Ver en tu mesa» por enlace (?ar=<id>, el QR que se muestra en computadora): al terminar
+      la intro abre la ficha y el visor 3D; el parámetro se quita de la dirección. ── */
+const arPedido = arDeBusqueda(location.search, datos.platillos.filter((p) => p.ar).map((p) => p.id));
+if (arPedido) {
+  history.replaceState(history.state, '', sinParametroAR(location.href));
+  const ir = () => { void hoja.abrirAR(arPedido); };
+  if (!html.classList.contains('intro')) requestAnimationFrame(ir);
+  else {
+    const mo = new MutationObserver(() => { if (!html.classList.contains('intro')) { mo.disconnect(); setTimeout(ir, 120); } });
+    mo.observe(html, { attributes: true, attributeFilter: ['class'] });
+  }
 }
 
 /* ── Inicio ─────────────────────────────────────────────────────────── */

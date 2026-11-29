@@ -39,6 +39,14 @@ No inventar identidad: todo lo visual sale de lo que tienen. Si algo no existe, 
 - Para llevar: hora del **mismo día** en un selector de ranuras de 15 min dentro del horario (o "lo antes posible").
 - A domicilio: además de dirección y referencias, se puede marcar la ubicación en un **mapa** (Leaflet, carga diferida solo al elegir domicilio) o con **"usar mi ubicación"** (geolocalización del navegador, con permiso). El mensaje incluye el enlace de Google Maps con las coordenadas.
 
+## Ver en tu mesa (AR)
+- Botón «Ver en tu mesa» en la ficha de los platillos con `ar` en `src/data/menu.json` (hoy solo `tuna-roca-roll`) y distintivo «3D» en su tarjeta. Abre un visor modal (`src/scripts/visor-ar.ts`, plantilla `src/components/VisorAR.astro`, estilos `src/styles/ar.css?inline`).
+- `<model-viewer>` 4.4.0 (Google, con three 0.183) autoalojado y con `import()` diferido: ni él ni el visor van en la carga inicial ni en el precache (`scripts/sw.mjs` → globIgnores; `scripts/verificar-dist.mjs` lo comprueba). Los modelos `/modelos/*` no pasan por el service worker (Scene Viewer y Quick Look los piden fuera); caché HTTP en `public/_headers`.
+- La superficie la detecta el teléfono: iPhone → AR Quick Look (USDZ), Android → WebXR o Scene Viewer (GLB, URL https absoluta). `ar-scale="fixed"` (tamaño real, sin pellizcar) y `ar-placement="floor"` (superficie horizontal). Computadora → QR generado al compilar que abre `/?ar=<id>` (ficha + visor). Teléfono sin AR → solo girarlo en 3D.
+- Medidas: plato ≈ 34 × 16 cm (rango acordado 31–38), confianza media: en pantalla siempre «Tamaño aproximado…». `menu.json → ar.medidas` copia la caja real del modelo (34.1 × 16.3 × 5.3 cm). Con una medida con cinta en el restaurante se rehace el modelo y se vuelve exacta.
+- Modelos en `public/modelos/` (Tuna Roca Roll: GLB ≈ 4.7 MB, USDZ ≈ 3.6 MB, póster WebP). El GLB va en glTF 2.0 **núcleo** (JPEG/PNG, sin meshopt, sin Draco, sin cuantizar, sin WebP): model-viewer 4.4 no trae activo el decodificador meshopt (pediría un script externo) y Scene Viewer no garantiza esas extensiones. Metros, +Y arriba, apoyado en y = 0.
+- Lógica pura en `src/lib/ar.ts` (`tests/ar.test.ts`); e2e en `e2e/ar.mjs` (GLB de prueba en memoria, nunca en `public/`). `Permissions-Policy` incluye `xr-spatial-tracking=(self)`; `camera` sigue en `()` (WebXR no usa getUserMedia).
+
 ## Lo que ya sabemos (verificado el 8 nov 2026)
 - Nombre en IG: "MAKIZEN SUSHI & MARISCOS", @makizen.puertopenasco, 680 seguidores, 17 posts.
 - Bio: "Sushi & Mariscos estilo Sinaloa · Puerto Peñasco, Sonora · Lun/Mié/Jue 1 a 9 pm | Vie-Dom 1 a 10 pm · (638) 156-0660". Cierra martes.

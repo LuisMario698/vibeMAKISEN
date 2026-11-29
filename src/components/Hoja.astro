@@ -5,6 +5,7 @@
 import { menu } from '../data/schema';
 import { arcoEnso, trazoEnso } from '../lib/detalle';
 import IconoBolsa from './IconoBolsa.astro';
+import IconoAR from './IconoAR.astro';
 import '../styles/detalle.css';
 const n = menu.negocio;
 // Ensō de pincel: contorno relleno con grosor variable, revelado por una máscara que
@@ -44,6 +45,11 @@ const punto = { x: Math.round((100 + 84 * Math.cos(gap)) * 10) / 10, y: Math.rou
         <img id="hoja-img" alt="" class="hoja-foto-img" />
         <span class="hoja-brillo" aria-hidden="true"><i></i></span>
         <span class="hoja-chispas" aria-hidden="true"></span>
+        <!-- «Ver en tu mesa»: solo en platillos con modelo 3D (menu.json → ar). Abre src/scripts/visor-ar.ts. -->
+        <button type="button" id="hoja-ar" class="hoja-ar presionable" aria-haspopup="dialog" hidden>
+          <IconoAR tam={22} />
+          <span><span lang="es">Ver en tu mesa</span><span lang="en">See it on your table</span></span>
+        </button>
       </div>
       <div id="hoja-cuerpo" class="hoja-escalonada px-5 pb-8 lg:px-8"></div>
     </div>

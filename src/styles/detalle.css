@@ -182,11 +182,33 @@ dialog.hoja.sale-agregado { pointer-events: none; }
 .aa-ver { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 14px; border-radius: 999px; background: var(--color-oro); color: #0a0a0a; font-size: 15px; font-weight: 600; }
 @media (hover: hover) and (pointer: fine) { .aa-ver:hover { background: var(--color-oro-claro); } }
 
+/* ── «Ver en tu mesa»: píldora sobre la foto de la ficha (solo platillos con modelo 3D) ──
+   Vidrio oscuro con filete de oro, al pie de la foto: se ve sin tapar el platillo ni la barra
+   de «Agregar». Entra cuando el panel ya está listo (después de que el platillo aterriza). */
+.hoja-ar {
+  position: absolute; z-index: 5; left: 0; right: 0; bottom: 16px; margin-inline: auto; width: max-content; max-width: calc(100% - 32px);
+  display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 18px 0 14px; border-radius: 999px;
+  font-size: 16px; font-weight: 600; color: var(--color-hueso);
+  background: rgb(5 5 5 / 0.7); box-shadow: inset 0 0 0 1px rgb(210 178 106 / 0.55), 0 10px 24px -10px rgb(0 0 0 / 0.9);
+}
+.hoja-ar .ar-ico { color: var(--color-oro-claro); flex: none; }
+@media (hover: hover) and (pointer: fine) { .hoja-ar:hover { background: rgb(5 5 5 / 0.88); box-shadow: inset 0 0 0 1px var(--color-oro-claro), 0 10px 24px -10px rgb(0 0 0 / 0.9); } }
+dialog.hoja.panel-listo .hoja-ar { animation: hoja-ar-entra 360ms 260ms var(--ease-salida) both; }
+@keyframes hoja-ar-entra { from { opacity: 0; transform: translateY(8px); } }
+dialog.hoja.recogiendo .hoja-ar, dialog.hoja.sale-agregado .hoja-ar { opacity: 0; transition: opacity 100ms; }
+/* Distintivo «3D» discreto en la tarjeta del platillo con modelo. */
+.chip-3d {
+  position: absolute; top: 10px; right: 10px; z-index: 3; display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px 3px 6px; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: 0.02em;
+  color: var(--color-oro-claro); background: rgb(5 5 5 / 0.72); box-shadow: inset 0 0 0 1px rgb(210 178 106 / 0.4);
+}
+
 /* ── Movimiento reducido: sin destellos, chispas, estela ni giros (todo sigue funcionando) ── */
 @media (prefers-reduced-motion: reduce) {
   .destello::after, .morfo-luz, .hoja-chispas, .hoja-brillo, .estela { display: none; }
   .rd-col { animation: none !important; }
   .enso-guia { stroke-dashoffset: 0; }
+  dialog.hoja.panel-listo .hoja-ar { animation: aa-aparece 160ms 120ms ease-out both; }
   .aviso-agregado.entra { animation: aa-aparece 160ms ease-out both; }
 }
 @keyframes aa-aparece { from { opacity: 0; } }

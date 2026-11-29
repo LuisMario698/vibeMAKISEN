@@ -7,6 +7,7 @@ import { menu } from '../data/schema';
 import { etiquetaCorta, etiquetasHTML } from '../lib/etiquetas';
 import { precio, usd } from '../lib/precios';
 import { iconoDe } from '../lib/iconos-categoria';
+import IconoAR from './IconoAR.astro';
 import fotos from '../data/fotos.json';
 import { foto, fotoTarjeta } from '../data/fotos-reales';
 import mini from '../data/miniaturas.json';
@@ -39,12 +40,14 @@ const veta = `--mx:${semilla % 100}%;--my:${(semilla * 7) % 100}%`;
         {recorte && <img src={recorte.src} srcset={recorte.srcset} sizes={sizesRecorte(recorte.w, recorte.h)} width={recorte.w} height={recorte.h} alt="" loading="lazy" decoding="async" data-foto={p.id} class="producto-img lqip absolute inset-0 m-auto h-[84%] w-[84%] object-contain" style={recorte.lqip} />}
         {real && <img src={real.src} srcset={real.srcset} sizes="(min-width: 64rem) 22vw, (min-width: 40rem) 30vw, 46vw" width={real.w} height={real.h} alt="" loading="lazy" decoding="async" data-foto={p.id} class="producto-img lqip absolute inset-0 h-full w-full object-cover" style={lqipReal} />}
         {modo === 'icono' && <img src={iconoDe(cat)} width="64" height="64" alt="" decoding="async" data-foto={p.id} class="producto-img absolute inset-0 m-auto h-[46%] w-[46%] object-contain opacity-85" />}
+        {p.ar && <span class="chip-3d" aria-hidden="true"><IconoAR tam={14} grueso={2} />3D</span>}
         {p.agotado && <p class="absolute top-2.5 left-2.5 rounded-full bg-noche/85 px-2.5 py-1 text-[11px] font-semibold tracking-wider uppercase"><span lang="es">Agotado</span><span lang="en">Sold out</span></p>}
       </div>
       <div class="mt-3 px-0.5">
         <h4 class="text-[15.5px] leading-snug font-semibold">
           <button type="button" data-abrir={p.id} aria-haspopup="dialog" class="text-left focus-visible:outline-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:rounded-[22px] focus-visible:after:outline-2 focus-visible:after:outline-oro-claro focus-visible:after:content-['']">
             <span lang="es">{p.nombre.es}</span><span lang="en">{p.nombre.en}</span>
+            {p.ar && <span class="sr-only"><span lang="es">, se puede ver en 3D en tu mesa</span><span lang="en">, can be seen in 3D on your table</span></span>}
           </button>
         </h4>
         <div class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">

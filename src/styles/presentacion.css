@@ -66,6 +66,8 @@ html.pz-marco .pz-banda { display: none !important; }
   html.presentando #nav { translate: 0 var(--pz-alto, 0px); }
   html.presentando { scroll-padding-top: calc(5rem + var(--pz-alto, 0px)); }
   html.presentando dialog.lista { --pd-alto-max: calc(100dvh - var(--pz-alto, 0px) - 6px); }
+  /* El visor «Ver en tu mesa» (pantalla completa) baja por debajo de la banda: su × y su título quedan a la vista. */
+  html.presentando dialog.visor-ar { inset: var(--pz-alto, 0px) 0 auto; height: calc(100dvh - var(--pz-alto, 0px)); }
 }
 
 /* Computadora y proyector: tarjeta abajo a la izquierda, del ancho que deja libre la isla. */

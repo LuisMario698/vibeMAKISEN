@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import raw from './menu.json';
 import rawMesas from './mesas.json';
+import { medidasValidas, rutaModeloValida } from '../lib/ar';
 
 const texto = z.object({ es: z.string().min(1), en: z.string().min(1) });
 const slug = z.string().regex(/^[a-z0-9-]+$/);
@@ -9,6 +10,20 @@ const slug = z.string().regex(/^[a-z0-9-]+$/);
 export const Opciones = z.object({
   titulo: texto,
   valores: z.array(z.object({ id: slug, nombre: texto })).min(2),
+});
+
+/**
+ * «Ver en tu mesa» (AR): modelo 3D a tamaño real. GLB para Android/WebXR y la vista 3D,
+ * USDZ para AR Quick Look en iPhone, póster mientras carga. Medidas de la huella del plato.
+ */
+export const ModeloAR = z.object({
+  glb: z.string().refine((r) => rutaModeloValida(r, 'glb'), 'Ruta de GLB inválida (debe ser /modelos/….glb)'),
+  usdz: z.string().refine((r) => rutaModeloValida(r, 'usdz'), 'Ruta de USDZ inválida (debe ser /modelos/….usdz)'),
+  poster: z.string().refine((r) => rutaModeloValida(r, 'poster'), 'Ruta de póster inválida (debe ser /modelos/….webp)'),
+  medidas: z.object({ anchoCm: z.number().positive(), fondoCm: z.number().positive(), altoCm: z.number().positive().optional() })
+    .refine(medidasValidas, 'Medidas fuera de rango para un platillo'),
+  /** Medida estimada (de un video), no tomada con cinta: se avisa en pantalla. */
+  aproximado: z.boolean().default(true),
 });
 
 export const Platillo = z.object({
@@ -31,6 +46,7 @@ export const Platillo = z.object({
   /** Lo que trae (charolas). */
   incluye: z.array(texto).optional(),
   opciones: Opciones.optional(),
+  ar: ModeloAR.optional(),
 });
 
 export const Categoria = z.object({
@@ -85,6 +101,7 @@ export type Platillo = z.infer<typeof Platillo>;
 export type Categoria = z.infer<typeof Categoria>;
 export type Menu = z.infer<typeof Menu>;
 export type Opciones = z.infer<typeof Opciones>;
+export type ModeloAR = z.infer<typeof ModeloAR>;
 
 /** Falla el build si el JSON no cumple el esquema. */
 export const menu: Menu = Menu.parse(raw);

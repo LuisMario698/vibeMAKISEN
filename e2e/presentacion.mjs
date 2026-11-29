@@ -296,6 +296,36 @@ for (const [idioma, ruta, extra] of [['es', '/', '&src=qr-mesa-3'], ['en', '/en/
   await ctx.close();
 }
 
+/* ── «Ver en tu mesa» abierto en la presentación: la banda no tapa el visor y «Siguiente» lo cierra ── */
+{
+  console.log('\nvisor 3D en la demostración 390×844');
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'es-MX', serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  const errores = [];
+  page.on('pageerror', (e) => errores.push(e.message));
+  await page.goto(`${BASE}/?demo=1`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.pz-banda', { timeout: 10_000 });
+  if (await page.locator('.pz-banda[data-estado="pausa"]').count() === 0) await page.locator('.pz-banda [data-pz="pausa"]').click();
+  await page.evaluate(() => document.querySelector('[data-abrir="tuna-roca-roll"]').scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(600);
+  await page.evaluate(() => document.querySelector('[data-abrir="tuna-roca-roll"]').click());
+  await page.waitForFunction(() => document.querySelector('#hoja')?.classList.contains('panel-listo'), null, { timeout: 8000 });
+  await page.locator('#hoja-ar').click();
+  await page.waitForSelector('#visor-ar[open]', { timeout: 8000 });
+  await page.waitForTimeout(700);
+  const libre = await page.evaluate(() => {
+    const visto = (el) => { const q = el.getBoundingClientRect(); const t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return el === t || el.contains(t); };
+    return { cerrar: visto(document.querySelector('[data-cerrar-ar]')), titulo: visto(document.querySelector('#var-titulo')), banda: Math.round(document.querySelector('.pz-banda').getBoundingClientRect().bottom), visor: Math.round(document.querySelector('#visor-ar').getBoundingClientRect().top) };
+  });
+  ok(libre.cerrar && libre.titulo, `la banda no tapa la × ni el título del visor (banda hasta ${libre.banda} px, visor desde ${libre.visor} px)`);
+  await page.locator('.pz-banda [data-pz="siguiente"]').click();
+  await page.waitForFunction(() => !document.querySelector('#visor-ar')?.open && !document.querySelector('#hoja')?.open, null, { timeout: 6000 }).catch(() => undefined);
+  const tras = await page.evaluate(() => ({ visor: !!document.querySelector('#visor-ar')?.open, hoja: !!document.querySelector('#hoja')?.open, paso: document.querySelector('.pz-banda')?.dataset.paso }));
+  ok(!tras.visor && !tras.hoja, `«Siguiente paso» cierra el visor y la ficha (visor ${tras.visor}, ficha ${tras.hoja}, paso ${tras.paso})`);
+  ok(errores.length === 0, `sin errores de página${errores.length ? ` (${errores.join(' | ')})` : ''}`);
+  await ctx.close();
+}
+
 /* ── Sin ?demo: el modo presentación no se descarga ── */
 {
   console.log('\nuso normal');

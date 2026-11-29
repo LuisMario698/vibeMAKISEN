@@ -360,7 +360,18 @@
           "foto": "tuna-roca-roll",
           "picante": 1,
           "crudo": true,
-          "preparacion": "natural"
+          "preparacion": "natural",
+          "ar": {
+            "glb": "/modelos/tuna-roca-roll.glb",
+            "usdz": "/modelos/tuna-roca-roll.usdz",
+            "poster": "/modelos/tuna-roca-roll-poster.webp",
+            "medidas": {
+              "anchoCm": 34.1,
+              "fondoCm": 16.3,
+              "altoCm": 5.3
+            },
+            "aproximado": true
+          }
         },
         {
           "id": "avocado-roll",

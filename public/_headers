@@ -19,16 +19,32 @@
 /og/*
   Cache-Control: public, max-age=604800
 
+# Modelos 3D de «Ver en tu mesa». El nombre no cambia al actualizarlos: un día en caché y
+# hasta una semana sirviendo la copia guardada mientras se revalida. Content-Type explícito:
+# AR Quick Look exige model/vnd.usdz+zip y Scene Viewer espera model/gltf-binary.
+/modelos/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/modelos/*.glb
+  Content-Type: model/gltf-binary
+
+/modelos/*.usdz
+  Content-Type: model/vnd.usdz+zip
+
 /sw.js
   Cache-Control: no-cache
 
 /manifest.webmanifest
   Cache-Control: no-cache
 
+# xr-spatial-tracking=(self): sin esto Chrome niega la sesión WebXR de «Ver en tu mesa».
+# camera sigue en (): WebXR immersive-ar usa la cámara dentro del navegador sin getUserMedia
+# (solo la función opcional «camera-access», que no se pide, la exigiría); Scene Viewer y
+# AR Quick Look son apps aparte y no leen esta cabecera.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(self)
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), xr-spatial-tracking=(self)
 
 # Las URL de prueba de workers.dev (makizen-menu.<cuenta>.workers.dev) nunca se indexan.
 # Si algún día se indexa la URL de workers.dev, quitar esta regla.

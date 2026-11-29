@@ -409,6 +409,11 @@ export function iniciar() {
   const abierto = (sel: string) => !!document.querySelector<HTMLDialogElement>(sel)?.open;
   async function limpiar(tipo: Limpieza, s: AbortSignal) {
     if (tipo === 'nada') return;
+    // «Ver en tu mesa» va encima de la ficha: se cierra primero (su × devuelve el foco a la ficha).
+    if (abierto('#visor-ar')) {
+      document.querySelector<HTMLElement>('#visor-ar [data-cerrar-ar]')?.click();
+      await esperarQue(() => !abierto('#visor-ar'), 1500, s).catch(() => undefined);
+    }
     const panel = document.querySelector('.isla-hoja.on');
     if (panel) {
       panel.querySelector<HTMLElement>('[data-isla-cerrar]')?.click();

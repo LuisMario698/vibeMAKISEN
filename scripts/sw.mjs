@@ -12,8 +12,9 @@ const { count, size, warnings } = await generateSW({
   globDirectory: 'dist',
   // Leaflet solo se carga al elegir "A domicilio", la guía del comensal llega tras la intro (import
   // dinámico, opcional) y el modo presentación solo con ?demo=1: ninguno va en el precache
-  // (si se usan, los guarda la regla de /_astro/).
-  globIgnores: ['_astro/leaflet*', '_astro/guia*', '_astro/presentacion*'],
+  // (si se usan, los guarda la regla de /_astro/). «Ver en tu mesa»: el visor (visor-ar) y
+  // <model-viewer> con three.js (~1 MB) se piden solo al tocar el botón: tampoco van.
+  globIgnores: ['_astro/leaflet*', '_astro/guia*', '_astro/presentacion*', '_astro/visor-ar*', '_astro/model-viewer*'],
   globPatterns: ['_astro/**/*.{js,css,woff2}', 'brand/{logo-horizontal,logo-vertical,isotipo}.svg', 'brand/icon-*.png', 'offline/index.html', 'manifest.webmanifest'],
   swDest: 'dist/sw.js',
   cacheId: 'makizen',
@@ -53,6 +54,9 @@ const { count, size, warnings } = await generateSW({
       // Incluye las variantes de public/menu/v/ (scripts/miniaturas.mjs): más entradas.
       options: { cacheName: `makizen-fotos-${VERSION}`, expiration: { maxEntries: 180, maxAgeSeconds: 30 * 24 * 3600 }, cacheableResponse: { statuses: [0, 200] } },
     },
+    // Modelos 3D (/modelos/*.glb, .usdz): sin regla a propósito. El service worker no los toca:
+    // pesan megas, Scene Viewer y AR Quick Look los descargan fuera del navegador (sin pasar por
+    // aquí) y la caché HTTP (public/_headers) ya evita bajarlos dos veces en la vista 3D.
     {
       urlPattern: ({ url }) => url.pathname.startsWith('/_astro/'),
       handler: 'CacheFirst',

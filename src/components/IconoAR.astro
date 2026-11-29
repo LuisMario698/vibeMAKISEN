@@ -1,0 +1,11 @@
+---
+// Icono de «Ver en tu mesa»: un cubo dentro de las esquinas de un visor de cámara (realidad
+// aumentada), con el punto de oro del logo en la cara de arriba. Mismo trazo que IconoBolsa.
+interface Props { tam?: number; grueso?: number; class?: string }
+const { tam = 22, grueso = 1.8, class: clase = '' } = Astro.props;
+---
+<svg class:list={['ar-ico', clase]} viewBox="0 0 24 24" width={tam} height={tam} fill="none" stroke="currentColor" stroke-width={grueso} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <path class="ar-ico-visor" d="M3 8V5.6A2.6 2.6 0 0 1 5.6 3H8M16 3h2.4A2.6 2.6 0 0 1 21 5.6V8M21 16v2.4a2.6 2.6 0 0 1-2.6 2.6H16M8 21H5.6A2.6 2.6 0 0 1 3 18.4V16" />
+  <path class="ar-ico-cubo" d="M12 6.9 16.6 9.5v5L12 17.1l-4.6-2.6v-5L12 6.9ZM7.4 9.5 12 12.1l4.6-2.6M12 12.1v5" />
+  <circle cx="12" cy="9.45" r="0.95" fill="currentColor" stroke="none" />
+</svg>
